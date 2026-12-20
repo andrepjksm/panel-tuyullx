@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel Sahpoe — RTDB Owner</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--tx:#e6edf3;--mut:#8b949e;--acc:#f0883e;--ok:#3fb950;--bad:#f85149;--warn:#d29922}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:16px;border-bottom:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+h1{font-size:18px;margin:0}.sub{color:var(--mut);font-size:12px}
+main{padding:16px;display:grid;gap:16px;max-width:1100px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+h2{font-size:15px;margin:0 0 10px}label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}
+input,textarea,select{width:100%;background:#0d1117;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:9px}
+textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.row .auto{flex:0 0 auto}
+button{background:var(--acc);color:#111;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}
+button.danger{background:var(--bad);color:#fff}button.okb{background:var(--ok);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{color:var(--mut);font-size:12px}.mono{font-family:ui-monospace,monospace}.pill{padding:2px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line)}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}.pill.warn{color:var(--warn)}
+#log{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:12px;background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:240px;overflow:auto}
+.small{font-size:12px;color:var(--mut)}code{background:#0d1117;padding:1px 5px;border-radius:5px}
+.switch{display:flex;gap:8px;align-items:center}.switch input{width:auto}
+@media(max-width:640px){.row>*{flex:1 1 100%}}
+#loginWrap{min-height:80vh;display:grid;place-items:center;padding:20px 12px}
+.loginCard{width:min(420px,100%);background:#1a1d24;border:1px solid var(--line);border-radius:18px;padding:26px 22px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.loginCard .badges{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center}
+.skull{width:52px;height:52px;border-radius:16px;border:2px solid var(--acc);display:grid;place-items:center;font-size:24px;background:#12141a}
+.loginCard h1{font-size:21px;letter-spacing:.4px;margin:0}
+.loginCard .sub2{color:#9aa3b2;font-size:13px;margin-top:2px}
+.loginCard label{color:#c7cedb;font-weight:700;font-size:14px;margin-top:16px}
+.loginCard input,.loginCard select{background:#12141a;border:1px solid #343a47;border-radius:10px;padding:12px}
+.loginCard input:focus,.loginCard select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:8px}
+.otp input{text-align:center;font-size:18px;padding:11px 2px}
+.btnAct{width:100%;margin-top:16px;padding:13px;font-size:15px;border-radius:12px;background:linear-gradient(90deg,#ff7a3c,#ffb03a);color:#16100a}
+.btnGhost{width:100%;margin-top:8px;padding:11px;font-size:14px;border-radius:12px;background:transparent;color:var(--acc);border:1px solid var(--acc);font-weight:700;cursor:pointer}
+.btnGhost:disabled{opacity:.5;cursor:not-allowed}
+.acctBtn{width:100%;text-align:left;background:#12141a;color:var(--tx);border:1px solid #343a47;border-radius:12px;padding:11px 12px;margin-top:8px;cursor:pointer;font-weight:700}
+.acctBtn:hover{border-color:var(--acc)}
+.acctBtn.sel{border-color:var(--acc);outline:1px solid var(--acc)}
+.acctBtn .host{color:var(--mut);font-size:12px;font-weight:400;display:block;margin-top:2px;word-break:break-all}
+.linkRow{display:flex;justify-content:space-between;margin-top:10px}
+.linkRow button{background:none;border:0;color:#8b949e;padding:4px;font-weight:600;cursor:pointer}
+.err{color:#ff7b72;font-size:13px;min-height:18px;margin-top:8px}
+[hidden]{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;z-index:99;padding:16px}
+.modalBox{background:#1a1d24;border:1px solid var(--line);border-radius:16px;padding:20px;width:min(420px,100%)}
+.modalBox h3{margin:0 0 8px;font-size:16px}.modalBox .row{margin-top:14px}
+</style></head><body>
+<header><div><h1>Panel Sahpoe</h1><div class="sub">RTDB owner — keys, bind, ban, panel_config</div></div>
+<span id="conn" class="pill warn">belum konek</span><span id="modePill" class="pill warn">mode: —</span><button id="btnLogout" class="ghost" hidden style="padding:7px 12px">Keluar</button></header>
+
+<div id="loginWrap">
+  <div class="loginCard">
+    <div class="badges"><div class="skull">☠️</div><div><h1>PREMIUM REALBASE</h1><div class="sub2">Original Rebuild — Panel Owner</div></div></div>
+    <label for="loginDb">Link RTDB</label>
+    <input id="loginDb" type="url" autocomplete="off" value="https://tuyullx-default-rtdb.asia-southeast1.firebasedatabase.app">
+    <label for="loginSecret">Secret Key Owner</label>
+    <input id="loginSecret" type="password" autocomplete="off" placeholder="Tempel secret RTDB kamu">
+    <div id="acctListLogin" style="margin-top:12px"></div>
+    <div class="err" id="loginErr"></div>
+    <button id="btnLogin" class="btnAct">Activate</button>
+    <div class="linkRow"><button id="btnLoginRules" type="button">Lihat Rules</button></div>
+    <p class="small" style="margin-top:10px">Secret hanya hidup di tab ini. Akun tersimpan muncul sebagai tombol <b>Pilih Akun Tersimpan</b> bila sudah pernah disimpan di browser ini.</p>
+  </div>
+</div>
+
+<main id="panelMain" hidden>
+<div id="log" aria-live="polite" style="margin-bottom:12px">log…</div>
+
+<section class="card" id="secAdd"><h2>Tambah Key</h2>
+<div class="row"><div><label>Kode 6-digit</label><input id="nk" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+<div><label>Tanggal expired</label><input id="ne" type="date"></div>
+<div><label>Nama klien</label><input id="nn" placeholder="opsional"></div>
+<div><label>Payment</label><input id="np" placeholder="opsional"></div></div>
+<div class="row" style="margin-top:10px"><button id="btnGen" class="ghost auto">Generate acak</button><button id="btnAdd" class="auto">Simpan Key</button></div>
+<p class="small"><code>bind_id:""</code> = belum bind, sama bentuk RTDB lama. Device pertama yang Activate mengikat permanen. Tanpa secret hanya key baru yang lolos; timpa key terikat ditolak rules 401.</p></section>
+
+<section class="card"><h2>Bulk Generate Key</h2>
+<div class="row"><div><label>Jumlah key</label><input id="bulkN" type="number" min="1" max="500" value="10"></div>
+<div><label>Tanggal expired</label><input id="bulkE" type="date"></div>
+<div><label>Nama klien</label><input id="bulkName" placeholder="opsional"></div>
+<div><label>Payment</label><input id="bulkPay" placeholder="opsional"></div></div>
+<div class="row" style="margin-top:10px"><button id="btnBulk" class="auto">Generate + Simpan Massal</button><button id="btnBulkList" class="ghost auto">Tampilkan Hasil</button></div>
+<textarea id="bulkOut" readonly placeholder="Hasil bulk muncul di sini: satu key per baris. Pakai Salin Semua untuk ambil." style="margin-top:10px"></textarea>
+<div class="row" style="margin-top:8px"><button id="btnBulkCopy" class="ghost auto">Salin Semua Hasil</button><button id="btnBulkDl" class="ghost auto">Download .txt</button></div>
+<p class="small">Kode acak unik dicek ke server, tidak menimpa key terikat. Tulis massal pakai satu PATCH /keys.json supaya cepat. Wajib secret.</p></section>
+
+<section class="card"><h2>Daftar Keys <span id="kcount" class="pill">0</span></h2>
+<div class="row"><input id="q" placeholder="Cari kode / bind_id / nama…"><button id="btnRel" class="ghost auto">Reload</button></div>
+<div style="overflow:auto;margin-top:10px"><table><thead><tr><th>Key</th><th>Bind ID</th><th>Expired</th><th>Klien</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="krows"></tbody></table></div></section>
+
+<section class="card"><h2>Panel Config</h2>
+<div class="row"><div><label>Admin URL</label><input id="cadmin"></div><div><label>QR Image URL</label><input id="cqr"></div></div>
+<label class="switch"><input id="cmen" type="checkbox"> Maintenance enabled</label><label>Pesan maintenance</label><input id="cmenm">
+<label class="switch"><input id="cupd" type="checkbox"> Update enabled</label>
+<div class="row"><div><label>Pesan update</label><input id="cupdm"></div><div><label>URL update</label><input id="cupdu"></div><div><label>Version code</label><input id="cver" type="number" min="0"></div></div>
+<button id="btnCfg" style="margin-top:10px">Simpan panel_config</button>
+<p class="small">Wajib secret. Tanpa secret rules jawab 401.</p></section>
+
+<section class="card"><h2>Ban List</h2>
+<p class="small">Format kode app: <code>ban_list["android_id"] == true</code>. Wajib secret.</p>
+<div class="row"><input id="banid" class="mono" placeholder="android_id device"><button id="btnBan" class="danger auto">Ban</button><button id="btnUnban" class="okb auto">Unban</button></div>
+<div id="banrows" style="margin-top:10px" class="mono small">—</div></section>
+
+<section class="card"><h2>Import / Export JSON</h2>
+<textarea id="io" placeholder='{"keys":{...},"panel_config":{...},"ban_list":{...}}'></textarea>
+<div class="row" style="margin-top:10px"><button id="btnExp" class="ghost auto">Export saat ini</button><button id="btnImp" class="danger auto">Import timpa root</button></div>
+<p class="small">Import divalidasi: root wajib object, tiap <code>keys/*</code> wajib object dengan <code>expire_date</code>. Wajib secret.</p></section>
+
+<section class="card"><h2>Rules RTDB</h2>
+<button id="btnShowRules" class="ghost">Tampilkan Rules</button>
+<div id="rulesBox" hidden>
+<p class="small"><b>WAJIB Publish sekali ini.</b> Firebase Console &gt; Realtime Database &gt; Rules &gt; tempel persis, Publish. Secret REST bypass rules untuk owner; blok ini kunci unauth + app bind.</p>
+<textarea id="rules" readonly style="min-height:150px">{
+  "rules": {
+    ".read": true,
+    "keys": {
+      "$key": {
+        ".write": "newData.child('bind_id').val() == root.child('keys').child($key).child('bind_id').val() || (!root.child('keys').child($key).child('bind_id').exists() || root.child('keys').child($key).child('bind_id').val() == '') && newData.hasChildren(['bind_id','expire_date'])"
+      }
+    },
+    "panel_config": { ".write": false },
+    "ban_list": { ".write": false }
+  }
+}</textarea>
+<button id="btnCopyR" class="ghost" style="margin-top:8px">Salin Rules</button>
+</div></section>
+</main>
+<div id="confirmModal" class="modal" hidden><div class="modalBox"><h3 id="cmTitle">Konfirmasi</h3><div id="cmText" style="white-space:pre-wrap"></div><div class="row"><button id="cmNo" class="ghost">Batal</button><button id="cmYes" class="danger">Ya, Lanjut</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id), logEl=$('log');
+let DB=null, BUSY=false;
+let SESS={db:'https://tuyullx-default-rtdb.asia-southeast1.firebasedatabase.app',secret:''};
+function log(m){const t=new Date().toLocaleTimeString('id-ID');logEl.textContent=`[${t}] ${m}\n`+logEl.textContent}
+function base(){return (SESS.db||'').trim().replace(/\/+$/,'')}
+function secret(){return (SESS.secret||'').trim()}
+function url(path){const s=secret();return base()+path+(s?`?auth=${encodeURIComponent(s)}`:'')}
+async function fetchTO(u,opts){
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(),15000);
+  try{return await fetch(u,{cache:'no-store',...opts,signal:c.signal});}
+  catch(e){ if(e.name==='AbortError') throw new Error('timeout 15s ke RTDB. Cek internet/link, coba lagi.'); throw e; }
+  finally{clearTimeout(t);}
+}
+function setModePill(){
+  const p=$('modePill'); if(!p)return;
+  if(secret()){p.textContent='mode: OWNER ✓'; p.className='pill ok';}
+  else{p.textContent='mode: TANPA SECRET ✗'; p.className='pill bad';}
+}
+async function req(method,path,body){
+  const clean='/'+String(path).replace(/^\/+/,'');
+  const r=await fetchTO(url(clean),{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  const txt=await r.text(); let data; try{data=JSON.parse(txt)}catch{data=txt}
+  if(r.status>=400){
+    let hint='';
+    if(r.status===401&&!secret()) hint=' — tanpa secret rules menolak. Isi secret untuk aksi owner, atau Publish rules untuk bind app.';
+    if(r.status===405) hint=' — path salah, wajib .json (sudah dipastikan panel).';
+    throw new Error(`HTTP ${r.status} ${method} ${clean}: ${String(txt).slice(0,300)}${hint}`);
+  }
+  return data;
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function todayStr(){const d=new Date();const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+function statusOf(k){
+  const exp=k.expire_date||'2000-01-01';
+  if(exp<todayStr()) return ['EXPIRED','bad'];
+  if(!k.bind_id) return ['BELUM BIND','warn'];
+  return ['AKTIF','ok'];
+}
+function parseDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');if(!m)return null;const d=new Date(+m[1],+m[2]-1,+m[3]);return isNaN(d)?null:d;}
+function fmtDate(d){const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+function extendDate(expStr,days){
+  const today=parseDate(todayStr()); const exp=parseDate(expStr);
+  const baseDate=(exp&&exp>=today)?exp:today;
+  const out=new Date(baseDate); out.setDate(out.getDate()+days);
+  return fmtDate(out);
+}
+async function loadAll(silent){
+  const conn=$('conn'); conn.textContent='memuat…'; conn.className='pill warn';
+  try{
+    const root=await req('GET','/.json');
+    DB=root&&typeof root==='object'?root:{};
+    conn.textContent='terhubung'; conn.className='pill ok';
+    renderKeys(); renderCfg(); renderBan();
+    if(!silent) log('Muat root OK. keys='+(DB.keys?Object.keys(DB.keys).length:0));
+  }catch(e){
+    conn.textContent='gagal konek'; conn.className='pill bad';
+    throw e;
+  }
+}
+function renderKeys(){
+  const q=($('q').value||'').toLowerCase();
+  const keys=DB&&DB.keys&&typeof DB.keys==='object'?DB.keys:{};
+  const entries=Object.entries(keys).filter(([k,v])=>{
+    const o=v&&typeof v==='object'?v:{};
+    return (k+' '+(o.bind_id||'')+' '+(o.client_name||'')).toLowerCase().includes(q);
+  }).sort((a,b)=>a[0].localeCompare(b[0]));
+  $('kcount').textContent=entries.length+' / '+Object.keys(keys).length;
+  $('krows').innerHTML=entries.map(([k,v])=>{
+    const o=v&&typeof v==='object'?v:{};
+    const [label,cls]=statusOf(o);
+    return `<tr><td class="mono"><b>${esc(k)}</b></td><td class="mono">${esc(o.bind_id||'—')}</td><td>${esc(o.expire_date||'—')}</td><td>${esc(o.client_name||'—')}${o.payment?`<div class="small">${esc(o.payment)}</div>`:''}</td><td><span class="pill ${cls}">${label}</span></td><td style="white-space:nowrap"><button class="okb" data-act="ext1" data-k="${esc(k)}">+1 Hari</button> <button class="okb" data-act="ext7" data-k="${esc(k)}">+7 Hari</button> <button class="ghost" data-act="copy" data-k="${esc(k)}">Salin</button> <button class="ghost" data-act="unbind" data-k="${esc(k)}">Unbind</button> <button class="danger" data-act="del" data-k="${esc(k)}">Hapus</button></td></tr>`;
+  }).join('')||'<tr><td colspan="6" class="small">Tidak ada key.</td></tr>';
+}
+function renderCfg(){
+  const c=(DB&&DB.panel_config&&typeof DB.panel_config==='object')?DB.panel_config:{};
+  $('cadmin').value=c.admin_url||''; $('cqr').value=c.qr_image_url||'';
+  $('cmen').checked=!!(c.maintenance&&c.maintenance.enabled); $('cmenm').value=(c.maintenance&&c.maintenance.message)||'';
+  $('cupd').checked=!!(c.update&&c.update.enabled); $('cupdm').value=(c.update&&c.update.message)||''; $('cupdu').value=(c.update&&c.update.url)||'';
+  $('cver').value=(c.update&&c.update.version_code!=null)?c.update.version_code:'';
+}
+function renderBan(){
+  const b=(DB&&DB.ban_list&&typeof DB.ban_list==='object')?DB.ban_list:{};
+  const ids=Object.keys(b).filter(k=>b[k]===true);
+  $('banrows').innerHTML=ids.length?ids.map(id=>`${esc(id)} <button class="ghost" data-unban="${esc(id)}">lepas</button>`).join('<br>'):'Tidak ada ban aktif.';
+}
+async function guard(fn){
+  if(BUSY){log('Sabar, request sebelumnya belum selesai.'); alert('Sabar, request sebelumnya belum selesai. Tunggu / refresh bila nyangkut.'); return;}
+  BUSY=true; setBusy(true);
+  const killer=setTimeout(()=>{},0);
+  try{await fn()}catch(e){log('ERROR: '+e.message);alert(e.message)}
+  finally{clearTimeout(killer); BUSY=false; setBusy(false); setModePill();}
+}
+function setBusy(on){document.querySelectorAll('button').forEach(b=>{if(b.id==='cmYes'||b.id==='cmNo')return;b.disabled=on;});}
+function needSecret(){
+  if(secret()) return true;
+  alert('Aksi ini wajib secret owner. Keluar, login ulang pakai secret di halaman login.');
+  return false;
+}
+function confirmAsk(title,text){
+  return new Promise(res=>{
+    const m=$('confirmModal'); $('cmTitle').textContent=title; $('cmText').textContent=text;
+    const yes=$('cmYes'), no=$('cmNo');
+    const done=v=>{m.hidden=true; yes.onclick=no.onclick=null; res(v);};
+    m.hidden=false; yes.onclick=()=>done(true); no.onclick=()=>done(false);
+    yes.focus();
+  });
+}
+/* --- login gate (gaya panel PREMIUM REALBASE) --- */
+function showPanel(){
+  $('loginWrap').hidden=true; $('panelMain').hidden=false; $('btnLogout').hidden=false;
+  const t=$('secAdd'); if(t){t.scrollIntoView({block:'start'}); const f=$('nk'); if(f) setTimeout(()=>f.focus(),60);}
+}
+function showLogin(msg){
+  $('panelMain').hidden=true; $('loginWrap').hidden=false; $('btnLogout').hidden=true;
+  const conn=$('conn'); conn.textContent='belum login'; conn.className='pill warn'; setModePill();
+  if(msg) $('loginErr').textContent=msg;
+  $('loginSecret').focus();
+}
+async function tryLogin(secretVal, allowEmpty, dbVal){
+  const err=$('loginErr'); err.textContent='';
+  const s=(secretVal||'').trim();
+  if(!s){err.textContent='Isi Secret Key Owner dulu.'; $('loginSecret').focus(); return false;}
+  const b=String(dbVal??$('loginDb')?.value??SESS.db).trim().replace(/\/+$/,'');
+  if(!/^https:\/\//.test(b)){err.textContent='Link RTDB tidak valid. Wajib https://'; return false;}
+  try{
+    const u=b+'/.json'+(s?`?auth=${encodeURIComponent(s)}`:'');
+    const r=await fetchTO(u);
+    if(r.status===401){err.textContent='Secret salah / ditolak rules (401). Cek lagi secret-nya.'; return false;}
+    if(!r.ok){err.textContent='HTTP '+r.status+' — gagal menghubungi RTDB.'; return false;}
+    SESS={db:b,secret:s}; $('loginDb').value=b; $('loginSecret').value=s;
+    sessionStorage.setItem('sahpoe_secret',s); sessionStorage.setItem('sahpoe_db',b);
+    if(s){
+      const nm='Sahpoe ('+b.replace('https://','').split('-default')[0]+')';
+      try{ const list=loadAccounts();
+        if(!list.some(a=>a.db===b&&a.secret===s)){list.push({name:nm,db:b,secret:s}); saveAccounts(list);}
+        renderLoginAccts();
+      }catch(e){}
+    }
+    const root=await r.json().catch(()=>null);
+    DB=root&&typeof root==='object'?root:{};
+    const conn=$('conn'); conn.textContent='terhubung'; conn.className='pill ok'; setModePill();
+    renderKeys(); renderCfg(); renderBan();
+    showPanel();
+    log('Login OK: '+b+(s?' (owner)':' (tanpa secret, terbatas)'));
+    return true;
+  }catch(e){err.textContent='Gagal konek: '+e.message; return false;}
+}
+$('btnLogin').onclick=()=>guard(async()=>{await tryLogin($('loginSecret').value,false);});
+$('loginSecret').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('btnLogin').click();}});
+function renderLoginAccts(){
+  const box=$('acctListLogin'); if(!box) return;
+  const list=loadAccounts();
+  if(!list.length){box.innerHTML=''; return;}
+  box.innerHTML='<div class="small" style="font-weight:700;color:#c7cedb">Akun tersimpan — klik untuk masuk:</div>'+list.map((a,i)=>{
+    const host=a.db.replace('https://','');
+    return `<button type="button" class="acctBtn" data-acct="${i}">${esc(a.name)}<span class="host">${esc(host)}</span></button>`;
+  }).join('');
+  box.querySelectorAll('[data-acct]').forEach(btn=>{
+    btn.onclick=()=>guard(async()=>{
+      const a=loadAccounts()[+btn.dataset.acct]; if(!a)return;
+      $('loginDb').value=a.db; $('loginSecret').value=a.secret;
+      box.querySelectorAll('.acctBtn').forEach(x=>x.classList.remove('sel')); btn.classList.add('sel');
+      await tryLogin(a.secret,false,a.db);
+    });
+  });
+}
+$('btnLoginRules').onclick=()=>guard(async()=>{
+  if(!$('loginSecret').value.trim()){$('loginErr').textContent='Isi Secret dulu, lalu buka Rules. Secret hanya dipakai login di tab ini.'; $('loginSecret').focus(); return;}
+  await tryLogin($('loginSecret').value,false);
+  if($('panelMain').hidden) return;
+  $('rulesBox').hidden=false; $('btnShowRules').textContent='Sembunyikan Rules';
+  document.querySelector('#rulesBox')?.scrollIntoView({behavior:'smooth'});
+});
+$('btnLogout').onclick=()=>{
+  SESS.secret=''; sessionStorage.removeItem('sahpoe_secret');
+  $('loginSecret').value=''; DB=null;
+  showLogin('Sudah keluar. Secret tab ini dihapus, akun tersimpan tetap bisa diklik di layar login.');
+};
+const ACCT_KEY='sahpoe_accounts_v1';
+function loadAccounts(){try{const a=JSON.parse(localStorage.getItem(ACCT_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.name&&x.secret&&x.db):[];}catch{return[]}}
+function saveAccounts(list){localStorage.setItem(ACCT_KEY,JSON.stringify(list));}
+function renderAccts(){ renderLoginAccts(); }
+function applyAccount(i){
+  const list=loadAccounts(); const a=list[i]; if(!a)return;
+  $('loginSecret').value=a.secret; $('loginDb').value=a.db;
+  SESS={db:a.db,secret:a.secret};
+  sessionStorage.setItem('sahpoe_secret',a.secret); sessionStorage.setItem('sahpoe_db',a.db);
+  log('Akun dipilih: '+a.name);
+}
+/* simpan akun dari sesi login aktif */
+function saveCurrentAsAccount(name){
+  const list=loadAccounts();
+  const item={name,db:base(),secret:secret()};
+  const idx=list.findIndex(a=>a.name===name);
+  if(idx>=0) list[idx]=item; else list.push(item);
+  saveAccounts(list); renderLoginAccts();
+}
+$('btnShowRules').onclick=()=>{
+  const box=$('rulesBox'); const show=box.hidden;
+  box.hidden=!show; $('btnShowRules').textContent=show?'Sembunyikan Rules':'Tampilkan Rules';
+};
+
+$('btnGen').onclick=()=>guard(async()=>{
+  for(let i=0;i<20;i++){
+    const k=String(Math.floor(100000+Math.random()*900000));
+    const cur=await req('GET',`/keys/${k}.json`);
+    if(!cur){$('nk').value=k; log('Generate: '+k+' (belum dipakai)'); return;}
+  }
+  alert('20 percobaan tabrakan. Coba lagi.');
+});
+$('btnAdd').onclick=()=>guard(async()=>{
+  const k=$('nk').value.trim().replace(/\D/g,'').slice(0,6), e=$('ne').value||todayStr();
+  $('nk').value=k;
+  if(!/^\d{6}$/.test(k)){alert('Kode wajib tepat 6 digit angka.');return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(e)){alert('Tanggal expired wajib YYYY-MM-DD.');return;}
+  const cur=await req('GET',`/keys/${k}.json`);
+  if(cur&&typeof cur==='object'&&cur.bind_id){
+    if(!secret()){alert(`Key ${k} sudah terikat (${cur.bind_id}). Tanpa secret tidak boleh timpa. Isi secret owner bila memang mau timpa.`);return;}
+    if(!await confirmAsk('Timpa Key Terikat',`Key ${k} sudah terikat ke ${cur.bind_id}. Timpa? Bind lama hilang.`))return;
+  }
+  if(cur&&typeof cur==='object'&&!cur.bind_id&&secret()){
+    if(!await confirmAsk('Timpa Key',`Key ${k} sudah ada belum bind (expire ${cur.expire_date||'-'}). Timpa?`))return;
+  }
+  await req('PUT',`/keys/${k}.json`,{bind_id:'',expire_date:e,client_name:$('nn').value.trim(),payment:$('np').value.trim()});
+  log(`Key ${k} disimpan, expire ${e}.`); await loadAll(true);
+});
+$('nk').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('btnAdd').click();}});
+function randCode(){return String(Math.floor(100000+Math.random()*900000));}
+$('btnBulk').onclick=()=>guard(async()=>{
+  if(!needSecret())return;
+  const n=parseInt($('bulkN').value,10), e=$('bulkE').value||todayStr();
+  if(!n||n<1||n>500){alert('Jumlah wajib 1 sampai 500.');return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(e)){alert('Tanggal expired wajib YYYY-MM-DD.');return;}
+  log(`Bulk: generate ${n} key…`);
+  const existing=await req('GET','/keys.json');
+  const taken=new Set(Object.keys(existing&&typeof existing==='object'?existing:{}));
+  const codes=[];
+  let guardN=0;
+  while(codes.length<n&&guardN<n*30+100){
+    guardN++;
+    const c=randCode();
+    if(taken.has(c)||codes.includes(c)) continue;
+    codes.push(c);
+  }
+  if(codes.length<n){alert('Gagal dapat kode unik cukup. Coba lagi.'); log('Bulk gagal: kode unik tidak cukup.'); return;}
+  const payload={};
+  for(const c of codes) payload[c]={bind_id:'',expire_date:e,client_name:$('bulkName').value.trim(),payment:$('bulkPay').value.trim()};
+  if(!await confirmAsk('Bulk Key',`Simpan ${codes.length} key baru?\nExpire: ${e}\nKode tidak menimpa key terikat.`)){log('Bulk dibatalkan.');return;}
+  log(`Bulk mengirim PATCH /keys.json (${codes.length} key) …`);
+  await req('PATCH','/keys.json',payload);
+  $('bulkOut').value=codes.join('\n');
+  log(`Bulk selesai: ${codes.length} key tersimpan. Hasil di kotak Bulk.`);
+  await loadAll(true);
+});
+$('btnBulkList').onclick=()=>guard(async()=>{
+  const root=await req('GET','/keys.json');
+  const entries=Object.entries(root&&typeof root==='object'?root:{}).sort((a,b)=>a[0].localeCompare(b[0]));
+  $('bulkOut').value=entries.map(([k,v])=>`${k}\t${(v&&v.expire_date)||''}\t${(v&&v.bind_id)||''}\t${(v&&v.client_name)||''}`).join('\n');
+  log(`Bulk list: ${entries.length} key ditampilkan (key\texpire\tbind_id\tclient_name).`);
+});
+$('btnBulkCopy').onclick=()=>guard(async()=>{
+  const t=$('bulkOut').value; if(!t.trim()){alert('Kotak hasil masih kosong. Generate / Tampilkan Hasil dulu.');return;}
+  await navigator.clipboard.writeText(t); log('Hasil bulk disalin ('+t.trim().split('\n').length+' baris).');
+});
+$('btnBulkDl').onclick=()=>{
+  const t=$('bulkOut').value; if(!t.trim()){alert('Kotak hasil masih kosong.');return;}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));
+  a.download='keys_sahpoe.txt'; a.click(); URL.revokeObjectURL(a.href);
+  log('Download keys_sahpoe.txt.');
+};
+$('krows').addEventListener('click',ev=>{
+  const b=ev.target.closest('button'); if(!b)return; const k=b.dataset.k;
+  guard(async()=>{
+    if(b.dataset.act==='copy'){await navigator.clipboard.writeText(k);log('Key disalin: '+k);}
+    if(b.dataset.act==='ext1'||b.dataset.act==='ext7'){
+      if(!needSecret())return;
+      const cur=await req('GET',`/keys/${k}.json`);
+      if(!cur||typeof cur!=='object'){alert('Key '+k+' tidak ditemukan. Reload dulu.');return;}
+      const days = b.dataset.act==='ext1'?1:7;
+      const newExp=extendDate(cur.expire_date,days);
+      log(`Perpanjang diklik: ${k} +${days} hari — tunggu konfirmasi…`);
+      if(!await confirmAsk('Perpanjang Key',`Perpanjang key ${k} +${days} hari?\n${cur.expire_date||'-'} -> ${newExp}\nbind_id tetap: ${cur.bind_id||'(belum bind)'}`)){log('Perpanjang dibatalkan: '+k);return;}
+      log(`Perpanjang mengirim PATCH expire_date=${newExp} ke /keys/${k} …`);
+      await req('PATCH',`/keys/${k}.json`,{expire_date:newExp});
+      const chk=await req('GET',`/keys/${k}.json`);
+      log(`Perpanjang selesai ${k}: expire="${(chk&&chk.expire_date)||''}"`);
+      await loadAll(true);
+    }
+    if(b.dataset.act==='unbind'){
+      if(!needSecret())return;
+      log('Unbind diklik: '+k+' — tunggu konfirmasi…');
+      if(!await confirmAsk('Unbind Key',`Unbind key ${k}?\nDevice lama kehilangan ikatan permanen. bind_id dikosongkan ke "".`)){log('Unbind dibatalkan: '+k);return;}
+      log('Unbind mengirim PATCH bind_id:"" ke /keys/'+k+' …');
+      await req('PATCH',`/keys/${k}.json`,{bind_id:''});
+      const chk=await req('GET',`/keys/${k}.json`);
+      log(`Unbind selesai ${k}: bind_id="${(chk&&chk.bind_id)||''}"`);
+      await loadAll(true);
+    }
+    if(b.dataset.act==='del'){
+      if(!needSecret())return;
+      log('Hapus diklik: '+k+' — tunggu konfirmasi…');
+      if(!await confirmAsk('Hapus Key',`Hapus key ${k} permanen?\nKey tidak bisa dibatalkan.`)){log('Hapus dibatalkan: '+k);return;}
+      log('Hapus mengirim DELETE /keys/'+k+' …');
+      await req('DELETE',`/keys/${k}.json`);
+      const chk=await req('GET',`/keys/${k}.json`);
+      log(`Hapus selesai ${k}: sisa=${JSON.stringify(chk)}`);
+      await loadAll(true);
+    }
+  });
+});
+$('q').addEventListener('input',renderKeys);
+$('btnRel').onclick=()=>guard(()=>loadAll());
+$('btnCfg').onclick=()=>guard(async()=>{
+  if(!needSecret())return;
+  await req('PATCH','/.json',{panel_config:{admin_url:$('cadmin').value.trim(),qr_image_url:$('cqr').value.trim(),maintenance:{enabled:$('cmen').checked,message:$('cmenm').value},update:{enabled:$('cupd').checked,message:$('cupdm').value,url:$('cupdu').value.trim(),version_code:Number($('cver').value||0)}}});
+  log('panel_config disimpan.'); await loadAll(true);
+});
+async function banSet(on){
+  if(!needSecret())return;
+  const id=$('banid').value.trim(); if(!id){alert('Isi android_id dulu. Salin dari tabel Keys kolom Bind ID.');return;}
+  if(on) await req('PUT',`/ban_list/${encodeURIComponent(id)}.json`,true);
+  else await req('DELETE',`/ban_list/${encodeURIComponent(id)}.json`);
+  log((on?'BAN ':'UNBAN ')+id); await loadAll(true);
+}
+$('btnBan').onclick=()=>guard(()=>banSet(true));
+$('btnUnban').onclick=()=>guard(()=>banSet(false));
+$('banrows').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-unban]'); if(!b)return;
+  guard(async()=>{
+    if(!needSecret())return;
+    await req('DELETE',`/ban_list/${encodeURIComponent(b.dataset.unban)}.json`);log('UNBAN '+b.dataset.unban);await loadAll(true);
+  });
+});
+$('btnExp').onclick=()=>guard(async()=>{$('io').value=JSON.stringify(await req('GET','/.json'),null,2);log('Export selesai, root saat ini.');});
+$('btnImp').onclick=()=>guard(async()=>{
+  if(!needSecret())return;
+  let data; try{data=JSON.parse($('io').value)}catch(e){alert('JSON tidak valid: '+e.message);return;}
+  if(!data||typeof data!=='object'||Array.isArray(data)){alert('Root wajib object JSON.');return;}
+  if(data.keys!=null){
+    if(typeof data.keys!=='object'||Array.isArray(data.keys)){alert('keys wajib object.');return;}
+    for(const [k,v] of Object.entries(data.keys)){
+      if(!/^\d{6}$/.test(k)){alert('Kode key tidak valid: '+k+' (wajib 6 digit)');return;}
+      if(!v||typeof v!=='object'||typeof v.expire_date!=='string'){alert('Key '+k+' wajib object dengan expire_date string YYYY-MM-DD.');return;}
+      if(v.bind_id==null) v.bind_id='';
+    }
+  }
+  if(!await confirmAsk('Import Timpa Root','TIMPA seluruh root RTDB dengan JSON ini? Data sekarang hilang.'))return;
+  await req('PUT','/.json',data); log('Import selesai.'); await loadAll();
+});
+$('btnCopyR').onclick=()=>guard(async()=>{await navigator.clipboard.writeText($('rules').value);log('Rules disalin. Tempel di Firebase Console > Realtime Database > Rules, lalu Publish.');});
+(function init(){
+  $('ne').value=todayStr(); $('bulkE').value=todayStr();
+  const s=sessionStorage.getItem('sahpoe_secret'), d=sessionStorage.getItem('sahpoe_db');
+  if(d){SESS.db=d; $('loginDb').value=d;}
+  if(s){SESS.secret=s; $('loginSecret').value=s;}
+  // secret lama di sessionStorage tab ini -> jadikan akun tersimpan otomatis (sekali)
+  try{
+    const list=loadAccounts();
+    if(s&&d&&!list.some(a=>a.db===d&&a.secret===s)){
+      list.push({name:'Sahpoe ('+d.replace('https://','').split('-default')[0]+')',db:d,secret:s});
+      saveAccounts(list);
+    }
+    renderLoginAccts();
+  }catch(e){}
+  // tab ini sudah pernah login (secret di sessionStorage) -> langsung panel
+  if(s&&d){ SESS={db:d,secret:s}; setModePill(); showPanel(); loadAll(true).catch(e=>{log('Auto-muat gagal: '+e.message); showLogin('Sesi lama tidak valid. Login ulang.');}); }
+  else { setModePill(); showLogin(); }
+  log('Halaman login: isi Link + Secret lalu Activate. Akun tersimpan tinggal klik.');
+})();
+</script></body></html>

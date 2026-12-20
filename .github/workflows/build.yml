@@ -1,0 +1,90 @@
+name: build-panel-apk
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;35.0.0'
+
+      - name: Encrypt panel html + payload dex
+        run: |
+          pip install cryptography
+          mkdir -p build/assets build/inner build/outer
+          python3 scripts/encrypt_panel.py app/index.html build/assets/panel.enc
+          javac -source 17 -target 17 -classpath $ANDROID_HOME/platforms/android-34/android.jar -d build/inner_classes app/src/com/tuyullx/panel/PanelHost.java
+          $ANDROID_HOME/build-tools/35.0.0/d8 --output build/inner build/inner_classes/com/tuyullx/panel/*.class
+          ls -lh build/inner/classes.dex
+          python3 scripts/encrypt_any.py build/inner/classes.dex build/assets/payload.enc
+
+      - name: Compile loader + dex luar
+        run: |
+          mkdir -p build/loader_classes build/dexout
+          javac -source 17 -target 17 -classpath $ANDROID_HOME/platforms/android-34/android.jar -d build/loader_classes app/src/com/tuyullx/loader/LoaderActivity.java
+          ls -R build/loader_classes
+          $ANDROID_HOME/build-tools/35.0.0/d8 --output build/dexout build/loader_classes/com/tuyullx/loader/*.class
+          ls -lh build/dexout/classes.dex
+
+      - name: Pack unsigned APK
+        run: |
+          $ANDROID_HOME/build-tools/35.0.0/aapt2 link \
+            -o build/panel_unsigned.apk \
+            -I $ANDROID_HOME/platforms/android-34/android.jar \
+            --manifest app/AndroidManifest.xml \
+            --auto-add-overlay \
+            -A build/assets \
+            --min-sdk-version 21 --target-sdk-version 34
+          python3 - <<'PY'
+          import zipfile
+          z = zipfile.ZipFile('build/panel_unsigned.apk', 'a', zipfile.ZIP_DEFLATED)
+          z.write('build/dexout/classes.dex', 'classes.dex')
+          z.close()
+          print(zipfile.ZipFile('build/panel_unsigned.apk').namelist())
+          PY
+
+      - name: Align + sign (keystore dari Secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.PANEL_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.PANEL_KS_PASS }}
+          KEY_ALIAS: ${{ secrets.PANEL_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Secret PANEL_KEYSTORE_B64 belum di-set"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > build/panel.keystore
+          $ANDROID_HOME/build-tools/35.0.0/zipalign -p -f 4 build/panel_unsigned.apk build/panel_aligned.apk
+          $ANDROID_HOME/build-tools/35.0.0/apksigner sign \
+            --ks build/panel.keystore --ks-key-alias "${KEY_ALIAS:-android}" \
+            --ks-pass pass:"$KS_PASS" --key-pass pass:"$KS_PASS" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out build/PanelTuyullx.apk build/panel_aligned.apk
+          rm -f build/panel.keystore
+
+      - name: Verify APK final
+        run: |
+          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose build/PanelTuyullx.apk | grep -v WARNING | head -20
+          python3 scripts/verify_apk.py build/PanelTuyullx.apk
+          sha256sum build/PanelTuyullx.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PanelTuyullx
+          path: build/PanelTuyullx.apk
+          if-no-files-found: error
